@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>8 Beats — Big Brass Mayhem</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#10162c;font-family:"Trebuchet MS",Arial,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}.hud{position:fixed;left:50%;top:12px;transform:translateX(-50%);color:#fff;text-align:center;text-shadow:3px 3px 0 #251b4b, -1px -1px 0 #251b4b;pointer-events:none}.hud h1{font-size:18px;margin:0 0 4px;letter-spacing:3px}.hp{height:10px;width:220px;border:3px solid #251b4b;border-radius:8px;background:#e4b75c;overflow:hidden}.hp i{display:block;height:100%;background:#ff6c58}.controls{position:fixed;inset:auto 0 18px;display:flex;justify-content:space-between;padding:0 20px;pointer-events:none}.pad{display:flex;gap:10px}.control{pointer-events:auto;width:68px;height:68px;border:4px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(35,28,75,.58);color:#fff;font-size:24px;font-weight:bold;box-shadow:0 5px 0 rgba(16,14,44,.7);touch-action:none;user-select:none}.control:active{transform:translateY(4px);box-shadow:none}.jump{background:rgba(77,168,167,.7)}.shoot{background:rgba(229,93,107,.75)}.dash{width:58px;height:58px;background:rgba(240,183,79,.75)}.menu{position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff;background:radial-gradient(circle at 50% 35%,#f2b95e 0 8%,#df5e55 9% 20%,#3d3a72 21% 38%,#14172e 39%)}.card{width:min(680px,calc(100% - 30px));padding:28px 24px;border:7px solid #f8df9a;border-radius:34px;background:#4a3b73;box-shadow:0 12px 0 #251b4b, inset 0 0 0 5px #8b6aae}.card h1{font-family:Georgia,serif;font-size:clamp(42px,8vw,84px);line-height:.82;margin:12px 0 18px;text-shadow:5px 5px 0 #261d49}.card p{font-weight:bold;letter-spacing:1px}.card button{border:4px solid #ffe7a5;border-radius:999px;padding:13px 28px;background:#ef6c55;color:white;font-size:18px;font-weight:bold;box-shadow:0 7px 0 #8e3d48}.beat{color:#ffd45b}@media(max-height:520px){.controls{bottom:8px}.control{width:56px;height:56px}.card{padding:16px}.card h1{margin:6px 0}}@media(pointer:fine){.controls{opacity:.38}}
+</style></head>
+<body>
+<div class="hud"><h1 id="title">BEAT 1 / 8</h1><div class="hp"><i id="hp"></i></div></div>
+<canvas id="game"></canvas>
+<div class="controls"><div class="pad"><button class="control" id="left">◀</button><button class="control" id="right">▶</button></div><div class="pad"><button class="control dash" id="dash">D</button><button class="control jump" id="jump">↑</button><button class="control shoot" id="shoot">●</button></div></div>
+<div class="menu" id="menu"><div class="card"><h1>8 BEATS<br><span class="beat">OF MAYHEM</span></h1><p>8 CHEFES • CORRIDA • PULO • PARRY • TIRO</p><button id="start">TOCAR O PRIMEIRO BEAT</button></div></div>
+<script src="game.js"></script>
+</body></html>
