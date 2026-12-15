@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NOITE DE COBRANÇA</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090b10;color:#dce4ec;font-family:Arial,sans-serif}canvas{display:block;width:100%;height:100%;cursor:crosshair}.hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #000}.top{position:absolute;left:20px;top:18px}.brand{font-weight:900;letter-spacing:4px;color:#e6edf4;font-size:20px}.mission{margin-top:8px;color:#9aa6b3;font-size:12px;letter-spacing:2px}.targets{position:absolute;right:20px;top:18px;text-align:right}.money{font-size:23px;font-weight:900;color:#d7e68a}.heat{margin-top:9px;color:#ef6a68;font-weight:bold}.status{position:absolute;left:20px;bottom:18px;background:#10141be8;border:1px solid #29313b;padding:10px 14px;min-width:220px}.status b{display:block;margin-bottom:5px}.bar{height:5px;background:#1d242d;margin-top:5px}.bar i{display:block;height:100%;background:#82a4a8;width:100%;transition:.2s}.prompt{position:absolute;bottom:86px;left:50%;transform:translateX(-50%);background:#11151bee;border:1px solid #63727c;padding:8px 12px;display:none}.cross{position:absolute;left:50%;top:50%;width:12px;height:12px;border:1px solid #b8c6cb;border-radius:50%;transform:translate(-50%,-50%)}.cross:after{content:"";position:absolute;width:3px;height:3px;border-radius:50%;background:#dfe8e7;left:50%;top:50%;transform:translate(-50%,-50%)}.controls{position:absolute;right:20px;bottom:18px;text-align:right;color:#87939d;font-size:11px}.controls span{display:inline-block;border:1px solid #59646d;padding:4px 6px;color:#dce4ec;margin-left:3px}.shop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 40px));background:#11151df2;border:1px solid #4d5963;padding:20px;pointer-events:auto;display:none}.shop h2{margin:0 0 5px;font-size:18px}.shop p{color:#93a0aa;font-size:12px}.upgrade{width:100%;padding:12px;margin-top:8px;background:#1a2028;border:1px solid #3c4651;color:#e6edf4;text-align:left;cursor:pointer}.upgrade b{float:right;color:#bcd5d2}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#090b10cc}.card{text-align:center;max-width:620px;padding:30px}.card h1{font-size:44px;letter-spacing:7px;margin:0 0 12px}.card p{color:#adb7bf;line-height:1.7}.card button{pointer-events:auto;margin-top:12px;border:1px solid #71808a;background:#dce4e3;color:#101318;padding:14px 28px;font-weight:bold;letter-spacing:2px;cursor:pointer}.phone{display:none;position:absolute;left:0;right:0;bottom:10px;height:86px;pointer-events:auto}.stick{position:absolute;left:18px;bottom:4px;width:78px;height:78px;border-radius:50%;border:1px solid #71808a99;background:#11151d55}.stick i{position:absolute;width:34px;height:34px;border-radius:50%;background:#b5c2c399;left:22px;top:22px}.act{position:absolute;right:18px;bottom:16px;width:64px;height:64px;border-radius:50%;border:1px solid #71808a;background:#11151daa;font-size:23px}.hit{animation:hit .12s}@keyframes hit{50%{filter:brightness(3)}}
+@media(max-width:700px),(pointer:coarse){.controls{display:none}.phone{display:block}.status{bottom:105px}.prompt{bottom:150px}.top{left:12px}.targets{right:12px}.brand{font-size:15px}.card h1{font-size:30px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+ <div class="top"><div class="brand">NOITE DE COBRANÇA</div><div class="mission" id="mission">QUITE A DÍVIDA • 3 ALVOS</div></div>
+ <div class="targets"><div class="money">R$ <span id="money">000</span></div><div class="heat" id="heat">DISCRIÇÃO 100%</div></div>
+ <div class="status"><b id="playerStatus">AGENTE LIVRE</b><div class="bar"><i id="healthbar"></i></div></div>
+ <div class="prompt" id="prompt"></div><div class="cross"></div>
+ <div class="controls"><span>WASD</span> mover <span>E</span> agir <span>F</span> carregar <span>V</span> loja</div>
+ <div class="shop" id="shop"><h2>OFICINA NA SOMBRA</h2><p>Melhore seu equipamento antes da próxima entrega.</p><button class="upgrade" data-up="silencer">SILENCIADOR <b id="silencerCost">R$ 180</b></button><button class="upgrade" data-up="health">COLETE BALÍSTICO <b id="healthCost">R$ 220</b></button><button class="upgrade" data-up="speed">MOVE-SE MAIS LEVE <b id="speedCost">R$ 160</b></button><button class="upgrade" data-up="scanner">SCAN DE CÂMERAS <b id="scannerCost">R$ 250</b></button></div>
+ <div class="overlay" id="start"><div class="card"><h1>NOITE DE COBRANÇA</h1><p>O agiota manda você cobrar três devedores espalhados pela cidade. Passe despercebido, derrube câmeras, carregue os corpos e leve o caminhão até o armazém.</p><button id="play">ENTRAR NA CIDADE</button></div></div>
+ <div class="phone"><div class="stick" id="stick"><i></i></div><button class="act" id="act">●</button></div>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let W,H,DPR=1;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*DPR;c.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLower=false?0:e.key.toLowerCase()]=1;if(e.key==='e'||e.key==='E')action();if(e.key==='f'||e.key==='F')carry();if(e.key==='v'||e.key==='V')toggleShop();if(e.key.startsWith('Shift'))keys.shift=true});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;if(e.key.startsWith('Shift'))keys.shift=false});
+let player={x:-190,y:-90,a:0,r:8,hp:100,carry:null,cool:0},camera={x:0,y:-1,shake:0};
+const targets=[{x:-350,y:-240,dead:false,name:'VITOR'},{x:390,y:-310,dead:false,name:'MARA'},{x:310,y:330,dead:false,name:'CECÍ'}];
+const guards=[{x:-80,y:-280,p:[[-80,-280],[80,-280],[80,-380],[-80,-380]],i:0,alert:0,alive:true},{x:400,y:20,p:[[400,20],[400,-140],[520,-140],[520,20]],i:0,alert:0,alive:true},{x:-420,y:300,p:[[-420,300],[-250,300],[-250,390],[-420,390]],i:0,alert:0,alive:true},{x:90,y:240,p:[[90,240],[230,240],[230,150],[90,150]],i:0,alert:0,alive:true}];
+const cams=[{x:-120,y:-180,a:-.3,off:false},{x:470,y:-210,a:2.4,off:false},{x:-460,y:260,a:.2,off:false}];
+const trees=[[-520,-340],[-520,-180],[520,260],[520,380],[40,-440],[40,-360],[-260,420],[260,420]];
+let money=0,dead=0,delivered=0,started=false,gameOver=false,won=false,shopOpen=false,up={silencer:0,health:0,speed:0,scanner:0};
+function rotate(v,a){return{x:v.x*Math.cos(a)-v.y*Math.sin(a),y:v.x*Math.sin(a)+v.y*Math.cos(a)}}
+function world(p){let dx=p.x-camera.x,dy=p.y-camera.y;let iso=rotate({x:dx,y:dy},-.02);return{x:W/2+iso.x*1.02,y:H/2+iso.y*.72+iso.x*.08}}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function poly(a,c){ctx.beginPath();ctx.moveTo(a[0].x,a[0].y);for(let i=1;i<a.length;i++)ctx.lineTo(a[i].x,a[i].y);ctx.closePath();ctx.fillStyle=c;ctx.fill()}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function toggleShop(){shopOpen=!shopOpen;document.getElementById('shop').style.display=shopOpen?'block':'none'}
+function action(){if(!started||gameOver||won||shopOpen)return;camera.shake=4;if(player.carry){drop();return}let nearest=null,nd=28;for(let t of targets){if(!t.dead&&dist(player,t)<nd){nearest=t;nd=dist(player,t)}}if(nearest){nearest.dead=true;dead++;money+=30;playerStatus('ALVO NEUTRALIZADO');ctx.className='hit';updateMission();return}for(let g of guards){if(g.alive&&dist(player,g)<26){g.alive=false;money+=20;playerStatus('GUARDA NEUTRALIZADO');updateMission();return}}for(let cam of cams){if(!cam.off&&dist(player,cam)<30){cam.off=true;money+=15;playerStatus('CÂMERA DESATIVADA');return}}}
+function carry(){if(!started||gameOver||won||shopOpen)return;if(player.carry){drop();return}let corpse=targets.find(t=>t.dead);if(corpse&&dist(player,corpse)<38){corpse.carried=true;player.carry=corpse;playerStatus('CORPO NA POSIÇÃO');return}let guard=guards.find(g=>!g.alive&&dist(player,g)<34);if(guard){guard.carried=true;player.carry=guard;playerStatus('CORPO NA POSIÇÃO')}}
+function drop(){let s=world(player);for(let g of guards){}player.carry.x=player.x+20;player.carry.y=player.y+20;if(player.carry.name)player.carry.carried=false;else player.carry.carried=false;player.carry=null;playerStatus('CORPO CAÍDO')}
+function updateMission(){document.getElementById('mission').textContent=`ALVOS: ${targets.filter(t=>t.dead).length}/3 • ENTREGUE: ${delivered}/3`;document.getElementById('money').textContent=String(money).padStart(3,'0')}
+function playerStatus(s){document.getElementById('playerStatus').textContent=s}
+function seenByGuard(g){if(!g.alive)return false;let d=dist(player,g);if(d>150)return false;let angle=Math.atan2(player.y-g.y,player.x-g.x);let facing=Math.atan2(guards[guards.indexOf(g)].p[g.i].y-g.y,guards[guards.indexOf(g)].p[g.i].x-g.x);let diff=Math.abs(Math.atan2(Math.sin(angle-facing),Math.cos(angle-facing)));return d<150&&diff<.75}
+function update(dt){if(!started||gameOver||won||shopOpen)return;dt=Math.min(dt,.033);let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let len=Math.hypot(dx,dy)||1,speed=(keys.shift?155:105)+(up.speed*18);player.x+=(dx/len)*speed*dt;player.y+=(dy/len)*speed*dt;player.x=Math.max(-560,Math.min(560,player.x));player.y=Math.max(-430,Math.min(430,player.y));if(dx||dy)player.a=Math.atan2(dy,dx);camera.x+=(player.x-camera.x)*.08;camera.y+=(player.y-camera.y)*.08;camera.shake*=.85;
+ for(let g of guards){if(!g.alive)continue;let p=g.p[g.i],gp=Math.atan2(p.y-g.y,p.x-g.x);g.x+=Math.sign(p.x-g.x)*Math.min(Math.abs(p.x-g.x),30*dt);g.y+=Math.sign(p.y-g.y)*Math.min(Math.abs(p.y-g.y),30*dt);if(dist(g,p)<5)g.i=(g.i+1)%g.p.length;if(seenByGuard(g)){g.alert+=dt*35}else g.alert=Math.max(0,g.alert-dt*12);if(g.alert>100){player.hp-=18*dt;document.getElementById('heat').textContent='ALERTA • FUJA'}else document.getElementById('heat').textContent='DISCRIÇÃO '+Math.max(0,Math.round(100-g.alert))+'%'}
+ for(let cam of cams){if(cam.off)continue;if(dist(player,cam)<95&&!wallsBlocked(player,cam)){player.hp-=12*dt;document.getElementById('heat').textContent='CAMERA À VISTA'}}
+ document.getElementById('healthbar').style.width=Math.max(0,player.hp)+'%';if(player.hp<=0){gameOver=true;document.getElementById('start').style.display='flex';document.querySelector('.card h1').textContent='VOCÊ FOI DESCOBERTO';document.querySelector('.card p').textContent='Seu disfarce acabou. Reentre na cidade e tente outra abordagem.';document.getElementById('play').textContent='TENTAR NOVAMENTE'}
+ if(dist(player,{x:500,y:-40})<70&&player.carry){let t=player.carry;if(t.dead!==undefined)t.dead=true;t.carried=false;player.carry=null;delivered++;money+=120;updateMission();playerStatus('CORPO ENTREGUE');if(delivered>=3){won=true;document.getElementById('start').style.display='flex';document.querySelector('.card h1').textContent='DÍVIDA QUITADA';document.querySelector('.card p').textContent='Os três devedores foram entregues. Você recebeu R$ '+money+' e agora o agiota deixa seu nome fora da lista.';document.getElementById('play').textContent='JOGAR DE NOVO'}}
+ player.cool=Math.max(0,player.cool-dt)
+}
+function wallsBlocked(a,b){return false}
+function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#090d12';ctx.fillRect(0,0,W,H);
+ // ground
+ let p1=world({x:-600,y:-500}),p2=world({x:600,y:-500}),p3=world({x:600,y:500}),p4=world({x:-600,y:500});poly([p1,p2,p3,p4],'#1a2024');
+ // roads
+ ctx.save();ctx.globalAlpha=.35;poly([world({x:-600,y:-55}),world({x:600,y:-55}),world({x:600,y:55}),world({x:-600,y:55})],'#30373b');poly([world({x:-55,y:-500}),world({x:55,y:-500}),world({x:55,y:500}),world({x:-55,y:500})],'#30373b');ctx.restore();
+ // blocks
+ drawBuilding(-430,-380,180,150,'#272e33','#303941');drawBuilding(230,-360,250,150,'#252c31','#323940');drawBuilding(-430,170,220,190,'#252c31','#323940');drawBuilding(220,160,190,150,'#292f32','#394147');
+ // lamps
+ for(let x of [-470,-250,210,470])for(let y of [-80,90])drawLamp(x,y);
+ // truck
+ drawTruck(500,-40);
+ // targets and guards
+ for(let t of targets){if(!t.carried)drawPerson(t.x,t.y,t.dead?'#4d1717':'#d4a66f',t.dead);if(t.dead&&!t.carried){let s=world(t);ctx.fillStyle='#e7dcdc';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText('ALVO',s.x,s.y-18)}}
+ for(let g of guards){if(!g.carried)drawGuard(g);}
+ drawPerson(player.x,player.y,'#9ab9b2',false,true);
+ if(player.carry){let s=world({x:player.x+12,y:player.y+12});ctx.fillStyle='#4d1717';ctx.beginPath();ctx.ellipse(s.x,s.y,10,5,0,0,7);ctx.fill()}
+ // cameras
+ for(let cam of cams)drawCamera(cam);
+ // scanner cones
+ for(let cam of cams){if(!cam.off){let s=world(cam),r=world({x:cam.x+Math.cos(cam.a)*95,y:cam.y+Math.sin(cam.a)*95});ctx.save();ctx.globalAlpha=.12;ctx.fillStyle='#d5d87a';ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.arc(s.x,s.y,95,cam.a-0.45,cam.a+0.45);ctx.closePath();ctx.fill();ctx.restore()}}
+ // trees
+ for(let tr of trees){let s=world({x:tr[0],y:tr[1]});ctx.fillStyle='#151c17';ctx.beginPath();ctx.arc(s.x,s.y,18,0,7);ctx.fill();ctx.fillStyle='#263c2e';ctx.beginPath();ctx.arc(s.x-5,s.y-5,12,0,7);ctx.fill()}
+ // interaction prompt
+ let prompt='';let nearest=[];for(let t of targets)if(!t.dead&&dist(player,t)<38)prompt='E • NEUTRALIZAR '+t.name;for(let g of guards)if(g.alive&&dist(player,g)<30)prompt='E • NEUTRALIZAR GUARDA';for(let cam of cams)if(!cam.off&&dist(player,cam)<35)prompt='E • QUEBRAR CÂMERA';for(let t of targets)if(t.dead&&dist(player,t)<38&& !t.carried)prompt='F • PEGAR CORPO';for(let g of guards)if(!g.alive&&dist(player,g)<38&&!g.carried)prompt='F • PEGAR CORPO';if(player.carry)prompt='F • SOLTAR / ENTREGAR NO CAMINHÃO';if(dist(player,{x:500,y:-40})<70)prompt='CAMINHÃO • ENTREGAR CARREGAMENTO';let pe=document.getElementById('prompt');pe.textContent=prompt;pe.style.display=prompt?'block':'none';
+ // minimap
+ ctx.save();ctx.translate(W-95,H-115);ctx.fillStyle='#0d1115aa';ctx.fillRect(-5,-5,90,90);ctx.scale(.065,.065);ctx.fillStyle='#313a3e';ctx.fillRect(-600,-500,1200,1000);ctx.fillStyle='#90b0ac';ctx.beginPath();ctx.arc(player.x,player.y,40,0,7);ctx.fill();ctx.fillStyle='#d56e62';for(let t of targets)if(!t.dead){ctx.beginPath();ctx.arc(t.x,t.y,35,0,7);ctx.fill()}ctx.restore()
+}
+function drawBuilding(x,y,w,h,base,roof){let sw=world({x:x,y:y}),se=world({x:x+w,y:y}),nw=world({x:x,y:y+h}),ne=world({x:x+w,y:y+h});ctx.fillStyle=base;poly([sw,se,ne,nw],base);ctx.fillStyle=roof;poly([world({x:x,y:y}),world({x:x+w,y:y}),world({x:x+w,y:y+20}),world({x:x,y:y+20})],roof);ctx.fillStyle='#7d8e94';for(let i=20;i<w;i+=35){let q=world({x:x+i,y:y+45});ctx.fillRect(q.x,q.y,18,10)} }
+function drawPerson(x,y,color,dead=false,player=false){let s=world({x,y});ctx.fillStyle='#090b0d';ctx.beginPath();ctx.ellipse(s.x,s.y+6,8,4,0,0,7);ctx.fill();ctx.fillStyle=color;if(dead){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(1.4);ctx.fillRect(-11,-4,22,8);ctx.restore()}else{ctx.fillRect(s.x-5,s.y-20,10,20);ctx.fillStyle='#d0c4a8';ctx.beginPath();ctx.arc(s.x,s.y-23,5,0,7);ctx.fill()}if(player){ctx.fillStyle='#b9d2d0';ctx.fillRect(s.x-2,s.y-16,4,10)}}
+function drawGuard(g){let s=world(g);ctx.fillStyle='#090b0d';ctx.beginPath();ctx.ellipse(s.x,s.y+6,9,4,0,0,7);ctx.fill();ctx.fillStyle=g.alert>30?'#b74945':'#6e777d';ctx.fillRect(s.x-5,s.y-21,10,21);ctx.fillStyle='#c8b69e';ctx.beginPath();ctx.arc(s.x,s.y-24,5,0,7);ctx.fill();ctx.strokeStyle='#d8dfde';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x,s.y-13);ctx.lineTo(s.x+12,s.y-9);ctx.stroke();if(g.alert>10){ctx.fillStyle='#da7772';ctx.beginPath();ctx.arc(s.x,s.y-32,3,0,7);ctx.fill()}}
+function drawLamp(x,y){let s=world({x,y});ctx.fillStyle='#485158';ctx.fillRect(s.x-2,s.y-32,4,32);ctx.fillStyle='#d4d09b';ctx.fillRect(s.x-4,s.y-35,8,4);ctx.fillStyle='rgba(212,208,155,.08)';ctx.beginPath();ctx.moveTo(s.x,s.y-32);ctx.lineTo(s.x-28,s.y);ctx.lineTo(s.x+28,s.y);ctx.fill()}
+function drawCamera(cam){let s=world(cam);ctx.fillStyle=cam.off?'#3f4548':'#9aa59a';ctx.fillRect(s.x-5,s.y-7,10,7);ctx.fillStyle=cam.off?'#1a1d20':'#b95555';ctx.beginPath();ctx.arc(s.x,s.y-8,3,0,7);ctx.fill()}
+function drawTruck(x,y){let s=world({x,y});ctx.save();ctx.translate(s.x,s.y);ctx.fillStyle='#5a6262';ctx.fillRect(-38,-28,76,56);ctx.fillStyle='#30383c';ctx.fillRect(-30,-20,40,40);ctx.fillStyle='#a1aba8';ctx.fillRect(10,-24,28,48);ctx.fillStyle='#111';ctx.fillRect(-32,-31,16,7);ctx.fillRect(18,-31,16,7);ctx.restore()}
+function loop(t){let dt=(t-(loop.last||t))/1000;loop.last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+document.getElementById('play').onclick=()=>{if(gameOver||won){location.reload()}else{started=true;document.getElementById('start').style.display='none'}};
+document.querySelectorAll('.upgrade').forEach(b=>b.onclick=()=>{let u=b.dataset.up,cost=[180,220,160,250][['silencer','health','speed','scanner'].indexOf(u)];if(money>=cost&&up[u]<3){money-=cost;up[u]++;if(u==='health')player.hp=100;if(u==='scanner')document.querySelector('.controls').innerHTML='<span>V</span> oficina ativa';updateMission();b.querySelector('b').textContent='NÍVEL '+up[u]}else if(up[u]>=3)b.querySelector('b').textContent='MÁXIMO'});
+// touch controls
+let stick=document.getElementById('stick'),sid=null,sx=0,sy=0;stick.addEventListener('touchstart',e=>{sid=e.changedTouches[0].identifier;let r=stick.getBoundingClientRect();sx=r.left+r.width/2;sy=r.top+r.height/2},{passive:true});stick.addEventListener('touchmove',e=>{for(let q of e.changedTouches)if(q.identifier===sid){let dx=q.clientX-sx,dy=q.clientY-sy,le=Math.hypot(dx,dy)||1;dx/=le;dy/=le;keys.d=dx>.25;keys.a=dx<-.25;keys.s=dy>.25;keys.w=dy<-.25}},{passive:true});stick.addEventListener('touchend',()=>{keys.d=keys.a=keys.s=keys.w=false},{passive:true});document.getElementById('act').ontouchstart=e=>{e.preventDefault();action()};
+updateMission();
+</script>
+</body>
+</html>
